@@ -14,10 +14,10 @@ beforeEach(function (): void {
     $this->user = User::query()->create(['email' => 'test@example.test']);
 });
 
-it('returns true from the event when the user wants the channel', function (): void {
+it('does not answer the event when the user wants the channel', function (): void {
     $result = Event::until(new NotificationSending($this->user, new MappedNotification(), 'mail'));
 
-    expect($result)->toBeTrue();
+    expect($result)->toBeNull();
 });
 
 it('returns false from the event when the user opted out', function (): void {
@@ -28,13 +28,32 @@ it('returns false from the event when the user opted out', function (): void {
     expect($result)->toBeFalse();
 });
 
-it('returns true for forced channels even when the user opted out', function (): void {
+it('does not block forced channels even when the user opted out', function (): void {
     config()->set('notify-matrix.groups.orders.forced', ['mail']);
     $this->user->disable('orders', 'mail');
 
     $result = Event::until(new NotificationSending($this->user, new MappedNotification(), 'mail'));
 
-    expect($result)->toBeTrue();
+    expect($result)->toBeNull();
+});
+
+it('lets another listener block a channel the user wants', function (): void {
+    Event::listen(NotificationSending::class, fn (): bool => false);
+
+    $result = Event::until(new NotificationSending($this->user, new MappedNotification(), 'mail'));
+
+    expect($result)->toBeFalse();
+});
+
+it('blocks a channel that is disabled by default until the user turns it on', function (): void {
+    config()->set('notify-matrix.groups.orders.default_policy', 'disabled');
+    $event = new NotificationSending($this->user, new MappedNotification(), 'mail');
+
+    expect(Event::until($event))->toBeFalse();
+
+    $this->user->enable('orders', 'mail');
+
+    expect(Event::until($event))->toBeNull();
 });
 
 it('does not interfere with unmapped notifications', function (): void {

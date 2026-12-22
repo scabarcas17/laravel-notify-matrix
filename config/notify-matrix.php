@@ -17,17 +17,37 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Notifiable Key Type
+    |--------------------------------------------------------------------------
+    |
+    | The type of the notifiable_id column. It must match the primary key of
+    | the models that use the trait, so set it before running the migration.
+    | With null it follows the default of the application: "int", unless you
+    | call Schema::morphUsingUuids() or Schema::morphUsingUlids().
+    |
+    | Supported: null, "int", "uuid", "ulid"
+    |
+    */
+
+    'model_morph_key_type' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Default Policy
     |--------------------------------------------------------------------------
     |
     | Applied when no preference row exists for a given channel inside a
     | group. Individual groups may override this value below.
     |
-    | Supported: "opt_in", "opt_out"
+    | "enabled" sends until the user turns the channel off. "disabled" waits
+    | until the user turns it on, which is what you want when you need their
+    | consent first.
+    |
+    | Supported: "enabled", "disabled"
     |
     */
 
-    'default_policy' => 'opt_in',
+    'default_policy' => 'enabled',
 
     /*
     |--------------------------------------------------------------------------
@@ -43,11 +63,11 @@ return [
     'groups' => [
 
         // 'marketing' => [
-        //     'default_policy' => 'opt_out',
+        //     'default_policy' => 'disabled',
         // ],
         //
         // 'security' => [
-        //     'default_policy' => 'opt_in',
+        //     'default_policy' => 'enabled',
         //     'forced'         => ['mail'],
         // ],
 
@@ -76,9 +96,10 @@ return [
     | Preference Cache
     |--------------------------------------------------------------------------
     |
-    | Resolved preferences may be cached per notifiable to avoid hitting
+    | The stored preferences of each notifiable are cached to avoid hitting
     | the database on every dispatch. Set "store" to null to use the
-    | application's default cache store.
+    | application's default cache store. The "database" cache driver is
+    | never used: reading the cache table costs the query it would save.
     |
     */
 

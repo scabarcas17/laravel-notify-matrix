@@ -20,7 +20,7 @@ it('persists a preference via setPreference', function (): void {
         ->and($stored->enabled)->toBeFalse();
 });
 
-it('returns true for opt_in default when no preference exists', function (): void {
+it('is enabled by default when no preference exists', function (): void {
     expect($this->user->wants('orders', 'mail'))->toBeTrue();
 });
 
@@ -38,8 +38,8 @@ it('returns true for forced channels regardless of explicit opt-out', function (
     expect($this->user->wants('security', 'mail'))->toBeTrue();
 });
 
-it('respects the per-group opt_out default policy', function (): void {
-    config()->set('notify-matrix.groups.marketing.default_policy', 'opt_out');
+it('respects a group that is disabled by default', function (): void {
+    config()->set('notify-matrix.groups.marketing.default_policy', 'disabled');
 
     expect($this->user->wants('marketing', 'mail'))->toBeFalse();
 });

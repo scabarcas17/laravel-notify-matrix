@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Scabarcas\LaravelNotifyMatrix\Contracts\GroupResolver;
 use Scabarcas\LaravelNotifyMatrix\Contracts\PreferenceRepository;
+use Scabarcas\LaravelNotifyMatrix\Exceptions\InvalidDefaultPolicyException;
 use Scabarcas\LaravelNotifyMatrix\Models\NotificationPreference;
 
 final class PreferenceManager
@@ -36,7 +37,7 @@ final class PreferenceManager
             return $preference->enabled;
         }
 
-        return $this->defaultPolicyForGroup($group) === 'opt_in';
+        return $this->isEnabledByDefault($group);
     }
 
     public function setPreference(Model $notifiable, string $group, string $channel, bool $enabled): NotificationPreference
@@ -82,16 +83,15 @@ final class PreferenceManager
         return in_array($channel, $forced, true);
     }
 
-    private function defaultPolicyForGroup(string $group): string
+    private function isEnabledByDefault(string $group): bool
     {
-        $groupPolicy = $this->config->get("notify-matrix.groups.{$group}.default_policy");
+        $policy = $this->config->get("notify-matrix.groups.{$group}.default_policy")
+            ?? $this->config->get('notify-matrix.default_policy', 'enabled');
 
-        if (is_string($groupPolicy)) {
-            return $groupPolicy;
-        }
-
-        $globalPolicy = $this->config->get('notify-matrix.default_policy', 'opt_in');
-
-        return is_string($globalPolicy) ? $globalPolicy : 'opt_in';
+        return match ($policy) {
+            'enabled'  => true,
+            'disabled' => false,
+            default    => throw InvalidDefaultPolicyException::forGroup($group, $policy),
+        };
     }
 }
