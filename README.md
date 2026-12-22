@@ -17,6 +17,15 @@ composer require scabarcas/laravel-notify-matrix
 ```bash
 php artisan vendor:publish --tag=notify-matrix-config
 php artisan vendor:publish --tag=notify-matrix-migrations
+```
+
+If your users have UUID or ULID keys, set the type of the column in `config/notify-matrix.php` before you migrate:
+
+```php
+'model_morph_key_type' => 'uuid', // or 'ulid'
+```
+
+```bash
 php artisan migrate
 ```
 
@@ -63,7 +72,7 @@ $user->getPreferencesForGroup('orders');
 $user->clearPreferences('orders');
 ```
 
-With the trait on the notifiable and the attribute on the notification, the dispatch listener filters channels according to stored preferences. Forced channels are always delivered.
+With the trait on the notifiable and the attribute on the notification, the dispatch listener stops the channels the user turned off. Forced channels ignore the user's preference.
 
 ## Configuration
 
@@ -71,17 +80,20 @@ With the trait on the notifiable and the attribute on the notification, the disp
 return [
     'table' => 'notification_preferences',
 
+    // Type of the notifiable_id column. Supported: null, "int", "uuid", "ulid".
+    'model_morph_key_type' => null,
+
     // Applied when no preference exists for a channel within a group.
-    // Each group may override this below. Supported: "opt_in", "opt_out".
-    'default_policy' => 'opt_in',
+    // Each group may override this below. Supported: "enabled", "disabled".
+    'default_policy' => 'enabled',
 
     'groups' => [
         'marketing' => [
-            'default_policy' => 'opt_out',
+            'default_policy' => 'disabled',
         ],
 
         'security' => [
-            'default_policy' => 'opt_in',
+            'default_policy' => 'enabled',
             'forced'         => ['mail'],
         ],
     ],
@@ -99,6 +111,23 @@ return [
 ];
 ```
 
+### Key type
+
+`model_morph_key_type` must match the primary key of the models that use the trait. They all share the column, so they need the same type of key. With `null` the column follows the default of your application: an integer, unless you call `Schema::morphUsingUuids()` or `Schema::morphUsingUlids()`.
+
+Only the migration reads this value. If you already ran it with the wrong type, roll it back and migrate again, or change the column in a new migration.
+
+### Default policy
+
+`default_policy` decides what happens while the user has not chosen anything for a channel:
+
+| Value | Until the user chooses |
+|---|---|
+| `enabled` | The channel is on. The user can turn it off (opt-out). |
+| `disabled` | The channel is off. The user has to turn it on (opt-in). |
+
+Use `disabled` for groups that need consent first, such as marketing. Any other value throws an `InvalidDefaultPolicyException`.
+
 ### Forced channels
 
 Channels listed under `groups.<group>.forced` are delivered even when the user has opted out. Common use cases are security alerts and account verification messages.
@@ -107,13 +136,21 @@ Channels listed under `groups.<group>.forced` are delivered even when the user h
 
 Third-party notification classes that cannot be annotated with `#[NotificationGroup]` can be mapped to a group through the `class_map` entry. Annotated classes always take precedence over the map.
 
+### Cache
+
+The stored preferences of each notifiable are cached for `cache.ttl` seconds, so a dispatch only queries the table for the recipients that are not in the cache yet.
+
+- Changes made through the trait or the `NotificationPreference` model clear the entry at once, or when the transaction commits if one is open. Queries that skip the model, such as `$user->preferences()->update([...])`, do not clear it and take up to `cache.ttl` seconds to show.
+- Your web servers and queue workers have to share the store. Redis and Memcached work; `file` only does on a single server.
+- The `database` driver, the default in a new Laravel application, is never used, because reading the cache table costs the query it would save. Set `cache.store` to another store to benefit from the cache.
+
 ## How it works
 
-The package registers a listener for `Illuminate\Notifications\Events\NotificationSending` that runs before each channel dispatch:
+The package registers a listener for `Illuminate\Notifications\Events\NotificationSending` that runs before each channel dispatch. It can only stop a channel; otherwise it leaves the decision to the other listeners of your application:
 
 1. If the notifiable does not use `HasNotificationPreferences`, the listener does not interfere.
 2. If the notification has neither a `#[NotificationGroup]` attribute nor a `class_map` entry, the listener does not interfere.
-3. If the channel is listed as forced for the group, the channel is delivered.
+3. If the channel is listed as forced for the group, the user's preference is ignored.
 4. If the user has a stored preference for the channel, that value decides.
 5. Otherwise, the group default policy decides (or the global default if the group has none).
 
