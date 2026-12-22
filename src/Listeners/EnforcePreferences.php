@@ -17,6 +17,11 @@ final class EnforcePreferences
     ) {
     }
 
+    /**
+     * False stops the channel, null leaves it to the other listeners. A true
+     * would send it without asking them, because Laravel stops at the first
+     * listener that does not return null.
+     */
     public function handle(NotificationSending $event): ?bool
     {
         $notifiable = $event->notifiable;
@@ -31,7 +36,7 @@ final class EnforcePreferences
             return null;
         }
 
-        return $this->manager->wants($notifiable, $group, $event->channel);
+        return $this->manager->wants($notifiable, $group, $event->channel) ? null : false;
     }
 
     private function notifiableUsesTrait(Model $notifiable): bool
