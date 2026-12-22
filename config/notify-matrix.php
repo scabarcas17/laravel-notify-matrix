@@ -23,11 +23,15 @@ return [
     | Applied when no preference row exists for a given channel inside a
     | group. Individual groups may override this value below.
     |
-    | Supported: "opt_in", "opt_out"
+    | "enabled" sends until the user turns the channel off. "disabled" waits
+    | until the user turns it on, which is what you want when you need their
+    | consent first.
+    |
+    | Supported: "enabled", "disabled"
     |
     */
 
-    'default_policy' => 'opt_in',
+    'default_policy' => 'enabled',
 
     /*
     |--------------------------------------------------------------------------
@@ -43,11 +47,11 @@ return [
     'groups' => [
 
         // 'marketing' => [
-        //     'default_policy' => 'opt_out',
+        //     'default_policy' => 'disabled',
         // ],
         //
         // 'security' => [
-        //     'default_policy' => 'opt_in',
+        //     'default_policy' => 'enabled',
         //     'forced'         => ['mail'],
         // ],
 
