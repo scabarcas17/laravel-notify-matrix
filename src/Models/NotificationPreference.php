@@ -6,6 +6,7 @@ namespace Scabarcas\LaravelNotifyMatrix\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Scabarcas\LaravelNotifyMatrix\PreferenceCache;
 
 /**
  * @property int        $id
@@ -42,5 +43,18 @@ class NotificationPreference extends Model
     public function notifiable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    protected static function booted(): void
+    {
+        $forget = static function (self $preference): void {
+            // Loaded without these columns, the model cannot tell whose entry to drop.
+            if (isset($preference->notifiable_type, $preference->notifiable_id)) {
+                app(PreferenceCache::class)->forget($preference->notifiable_type, $preference->notifiable_id);
+            }
+        };
+
+        static::saved($forget);
+        static::deleted($forget);
     }
 }

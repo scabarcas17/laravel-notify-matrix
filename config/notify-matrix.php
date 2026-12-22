@@ -96,9 +96,10 @@ return [
     | Preference Cache
     |--------------------------------------------------------------------------
     |
-    | Resolved preferences may be cached per notifiable to avoid hitting
+    | The stored preferences of each notifiable are cached to avoid hitting
     | the database on every dispatch. Set "store" to null to use the
-    | application's default cache store.
+    | application's default cache store. The "database" cache driver is
+    | never used: reading the cache table costs the query it would save.
     |
     */
 

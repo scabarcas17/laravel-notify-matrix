@@ -9,20 +9,27 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Scabarcas\LaravelNotifyMatrix\Contracts\PreferenceRepository;
 use Scabarcas\LaravelNotifyMatrix\Models\NotificationPreference;
+use Scabarcas\LaravelNotifyMatrix\PreferenceCache;
 
 final class EloquentPreferenceRepository implements PreferenceRepository
 {
+    public function __construct(
+        private readonly PreferenceCache $cache,
+    ) {
+    }
+
     public function find(Model $notifiable, string $group, string $channel): ?NotificationPreference
     {
-        return $this->queryFor($notifiable)
-            ->where('group', $group)
-            ->where('channel', $channel)
+        return $this->cache
+            ->remember($notifiable, fn (): Collection => $this->forNotifiable($notifiable))
+            ->whereStrict('group', $group)
+            ->whereStrict('channel', $channel)
             ->first();
     }
 
     public function set(Model $notifiable, string $group, string $channel, bool $enabled): NotificationPreference
     {
-        return NotificationPreference::query()->updateOrCreate(
+        $preference = NotificationPreference::query()->updateOrCreate(
             [
                 'notifiable_type' => $notifiable->getMorphClass(),
                 'notifiable_id'   => $notifiable->getKey(),
@@ -33,6 +40,11 @@ final class EloquentPreferenceRepository implements PreferenceRepository
                 'enabled' => $enabled,
             ],
         );
+
+        // The model forgets it too, unless its events are faked or silenced.
+        $this->cache->forget($notifiable->getMorphClass(), $notifiable->getKey());
+
+        return $preference;
     }
 
     public function forNotifiable(Model $notifiable): Collection
@@ -56,6 +68,8 @@ final class EloquentPreferenceRepository implements PreferenceRepository
         }
 
         $deleted = $query->delete();
+
+        $this->cache->forget($notifiable->getMorphClass(), $notifiable->getKey());
 
         return is_int($deleted) ? $deleted : 0;
     }

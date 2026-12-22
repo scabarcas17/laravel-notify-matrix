@@ -22,6 +22,7 @@ class NotifyMatrixServiceProvider extends ServiceProvider
             'notify-matrix',
         );
 
+        $this->app->singleton(PreferenceCache::class);
         $this->app->singleton(PreferenceRepository::class, EloquentPreferenceRepository::class);
         $this->app->singleton(GroupResolver::class, AttributeGroupResolver::class);
         $this->app->singleton(PreferenceManager::class);
