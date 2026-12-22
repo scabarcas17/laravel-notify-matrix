@@ -5,7 +5,11 @@ All notable changes to `laravel-notify-matrix` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-22
+
+Minor release: default policies with clear names, UUID and ULID keys, a
+working preference cache, and other listeners can stop a notification. One
+breaking change: `opt_in` and `opt_out` no longer exist.
 
 ### Breaking Changes
 
