@@ -17,6 +17,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Notifiable Key Type
+    |--------------------------------------------------------------------------
+    |
+    | The type of the notifiable_id column. It must match the primary key of
+    | the models that use the trait, so set it before running the migration.
+    | With null it follows the default of the application: "int", unless you
+    | call Schema::morphUsingUuids() or Schema::morphUsingUlids().
+    |
+    | Supported: null, "int", "uuid", "ulid"
+    |
+    */
+
+    'model_morph_key_type' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Default Policy
     |--------------------------------------------------------------------------
     |
